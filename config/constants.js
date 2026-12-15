@@ -20,8 +20,7 @@ const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const TIME_SLOTS = ['06:00 AM', '07:00 AM', '08:00 AM', '09:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '02:00 PM', '04:00 PM', '05:00 PM', '06:00 PM', '07:00 PM'];
 const DEFAULT_PANDIT_SLOTS = ['06:00 AM', '08:00 AM', '10:00 AM', '12:00 PM', '04:00 PM', '06:00 PM'];
 
-// V1 has no online gateway; add e.g. 'ONLINE' here when services/paymentService.js is implemented.
-const PAYMENT_METHODS = ['COD'];
+const PAYMENT_METHODS = ['COD', 'ONLINE'];
 const DEFAULT_PAYMENT_METHOD = 'COD';
 
 const CONTACT_SUBJECTS = ['Puja Services', 'Booking Process', 'Order & Delivery', 'Cancellation Policy', 'Payment Information', 'Other Queries'];

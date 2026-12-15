@@ -172,6 +172,7 @@ exports.meta = (req, res) => {
     timeSlots: constants.TIME_SLOTS,
     contactSubjects: constants.CONTACT_SUBJECTS,
     paymentMethods: constants.PAYMENT_METHODS,
+    razorpayKeyId: process.env.RAZORPAY_KEY_ID || null,
   });
 };
 

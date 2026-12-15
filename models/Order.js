@@ -28,8 +28,7 @@ const orderSchema = new mongoose.Schema(
     stockDeducted: { type: Boolean, default: false },
     adminNotes: String,
     trackingNumber: String,
-    // Reserved for a future payment gateway integration
-    payment: { provider: String, transactionId: String, paidAmount: { type: Number, default: 0 } },
+    payment: { provider: String, providerOrderId: String, transactionId: String, paidAmount: { type: Number, default: 0 } },
   },
   { timestamps: true }
 );

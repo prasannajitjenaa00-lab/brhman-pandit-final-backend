@@ -14,6 +14,7 @@ const Notification = require('../models/Notification');
 const { asyncHandler, ApiError, pagination, paged } = require('../utils/helpers');
 const email = require('../services/emailService');
 const { evaluateCoupon, deliveryChargeFor, recalcRating, notifyAdmin } = require('../services/commerce');
+const payment = require('../services/paymentService');
 const { ACTIVE_BOOKING_STATUSES, CLOSED_BOOKING_STATUSES, CLOSED_ORDER_STATUSES, PAYMENT_METHODS, DEFAULT_PAYMENT_METHOD } = require('../config/constants');
 
 const req_ = (v, label) => {
@@ -129,6 +130,7 @@ exports.createOrder = asyncHandler(async (req, res) => {
   const { items, shipping, couponCode } = req.body;
   const paymentMethod = req.body.paymentMethod || DEFAULT_PAYMENT_METHOD;
   if (!PAYMENT_METHODS.includes(paymentMethod)) throw new ApiError(400, 'Unsupported payment method');
+  if (paymentMethod === 'ONLINE' && !payment.isConfigured()) throw new ApiError(400, 'Online payments are not available right now. Please choose Cash on Delivery.');
   if (!Array.isArray(items) || !items.length) throw new ApiError(400, 'Your cart is empty');
   const s = shipping || {};
   const ship = {
@@ -194,13 +196,52 @@ exports.createOrder = asyncHandler(async (req, res) => {
   });
   const created = await OrderItem.insertMany(lines.map((l) => ({ ...l, order: order._id })));
   order.items = created.map((i) => i._id);
+
+  let razorpayOrder = null;
+  if (paymentMethod === 'ONLINE' && order.total > 0) {
+    razorpayOrder = await payment.createOrder(order.total, order.orderId);
+    order.payment = { ...order.payment, provider: 'razorpay', providerOrderId: razorpayOrder.id };
+  }
   await order.save();
   await order.populate('items');
 
   email.sendOrderPlacedEmail(order);
   email.sendAdminNewOrderEmail(order);
   notifyAdmin('NEW_ORDER', 'New order', `${order.orderId} — ₹${order.total}`, `/admin/orders/${order._id}`);
-  res.status(201).json({ order });
+  res.status(201).json({
+    order,
+    razorpay: razorpayOrder ? { keyId: process.env.RAZORPAY_KEY_ID, orderId: razorpayOrder.id, amount: razorpayOrder.amount, currency: razorpayOrder.currency } : undefined,
+  });
+});
+
+// Re-creates a fresh Razorpay order for a pending ONLINE order, e.g. after the checkout popup was closed/failed.
+exports.initiateOrderPayment = asyncHandler(async (req, res) => {
+  const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
+  if (!order) throw new ApiError(404, 'Order not found');
+  if (order.paymentMethod !== 'ONLINE') throw new ApiError(400, 'This order does not use online payment');
+  if (order.paymentStatus === 'PAID') throw new ApiError(400, 'This order is already paid');
+
+  const razorpayOrder = await payment.createOrder(order.total, order.orderId);
+  order.payment = { ...order.payment, provider: 'razorpay', providerOrderId: razorpayOrder.id };
+  await order.save();
+  res.json({ razorpay: { keyId: process.env.RAZORPAY_KEY_ID, orderId: razorpayOrder.id, amount: razorpayOrder.amount, currency: razorpayOrder.currency } });
+});
+
+// Confirms the Razorpay Checkout callback (browser-side) by verifying its signature.
+exports.verifyOrderPayment = asyncHandler(async (req, res) => {
+  const { razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
+  const order = await Order.findOne({ _id: req.params.id, user: req.user._id });
+  if (!order) throw new ApiError(404, 'Order not found');
+  if (order.paymentMethod !== 'ONLINE') throw new ApiError(400, 'This order does not use online payment');
+  if (order.paymentStatus === 'PAID') return res.json({ order });
+  if (!order.payment?.providerOrderId || order.payment.providerOrderId !== razorpayOrderId) throw new ApiError(400, 'Payment does not match this order');
+
+  const valid = payment.verifyCheckoutSignature({ orderId: razorpayOrderId, paymentId: razorpayPaymentId, signature: razorpaySignature });
+  if (!valid) throw new ApiError(400, 'Payment verification failed');
+
+  await payment.markPaid(order, { provider: 'razorpay', transactionId: razorpayPaymentId, amount: order.total });
+  notifyAdmin('ORDER_PAID', 'Payment received', `${order.orderId} — ₹${order.total}`, `/admin/orders/${order._id}`);
+  res.json({ order });
 });
 
 exports.myOrders = asyncHandler(async (req, res) => {

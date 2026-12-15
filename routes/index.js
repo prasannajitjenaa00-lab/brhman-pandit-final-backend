@@ -7,6 +7,7 @@ const catalog = require('../controllers/catalogController');
 const user = require('../controllers/userController');
 const contact = require('../controllers/contactController');
 const admin = require('../controllers/adminController');
+const paymentWebhook = require('../controllers/paymentController');
 
 const router = express.Router();
 
@@ -39,6 +40,7 @@ router.get('/products/by-ids', catalog.productsByIds);
 router.get('/products/:slug', catalog.getProduct);
 router.get('/settings', catalog.publicSettings);
 router.post('/contact', formLimiter, contact.submit);
+router.post('/payments/razorpay/webhook', paymentWebhook.webhook);
 
 // ---------- Authenticated user ----------
 const u = express.Router();
@@ -52,6 +54,8 @@ u.post('/bookings/:id/reschedule-request', user.requestReschedule);
 u.post('/orders', user.createOrder);
 u.get('/orders', user.myOrders);
 u.get('/orders/:id', user.getOrder);
+u.post('/orders/:id/pay', user.initiateOrderPayment);
+u.post('/orders/:id/verify-payment', user.verifyOrderPayment);
 u.post('/coupons/validate', user.validateCoupon);
 u.get('/addresses', user.listAddresses);
 u.post('/addresses', user.createAddress);
