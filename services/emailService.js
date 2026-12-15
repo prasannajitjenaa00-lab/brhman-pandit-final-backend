@@ -87,7 +87,7 @@ async function send({ to, subject, template, data = {}, cta }) {
       logger.info(`[email:disabled] "${subject}" -> ${to} (configure SMTP_* to send)`);
       return false;
     }
-    const from = process.env.EMAIL_FROM || `"Brahmam Pandit" <${process.env.SMTP_USER}>`;
+    const from = process.env.EMAIL_FROM || `"Bramhan Pandit" <${process.env.SMTP_USER}>`;
     await t.sendMail({ from, replyTo: process.env.SUPPORT_EMAIL || process.env.SMTP_USER, to, subject, html, text: toText(html) });
     return true;
   } catch (err) {
@@ -142,7 +142,7 @@ module.exports = {
   sendOtpEmail: (user, otp, minutes) =>
     send({
       to: user.email,
-      subject: `${otp} is your Brahmam Pandit verification code`,
+      subject: `${otp} is your Bramhan Pandit verification code`,
       template: 'otp',
       data: { name: user.name, otp, minutes },
     }),
@@ -150,10 +150,10 @@ module.exports = {
   sendWelcomeEmail: (user) =>
     send({
       to: user.email,
-      subject: 'Welcome to Brahmam Pandit 🙏',
+      subject: 'Welcome to Bramhan Pandit 🙏',
       template: 'welcome',
       data: { name: user.name },
-      cta: { text: 'Explore Brahmam Pandit', url: appUrl() },
+      cta: { text: 'Explore Bramhan Pandit', url: appUrl() },
     }),
 
   sendBookingCreatedEmail: (b) => bookingMail(b.email, `Booking request received — ${b.bookingId}`, 'booking-created', b),
@@ -169,7 +169,7 @@ module.exports = {
   sendPasswordResetEmail: (user, token) =>
     send({
       to: user.email,
-      subject: 'Reset your Brahmam Pandit password',
+      subject: 'Reset your Bramhan Pandit password',
       template: 'password-reset',
       data: { name: user.name },
       cta: { text: 'Reset Password', url: `${appUrl()}/reset-password/${token}` },
@@ -217,7 +217,7 @@ module.exports = {
   sendContactAckEmail: (m) =>
     send({
       to: m.email,
-      subject: 'We received your message — Brahmam Pandit',
+      subject: 'We received your message — Bramhan Pandit',
       template: 'contact-ack',
       data: { name: m.name },
     }),

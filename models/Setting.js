@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const settingSchema = new mongoose.Schema(
   {
     _id: { type: String, default: 'site' },
-    siteName: { type: String, default: 'Brahmam Pandit' },
+    siteName: { type: String, default: 'Bramhan Pandit' },
     contactEmail: { type: String, default: '' },
     contactPhone: { type: String, default: '' },
     address: { type: String, default: '' },
